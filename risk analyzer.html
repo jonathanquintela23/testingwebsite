@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Business Loan Risk Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0d1b2a;
+    --gold: #c9a84c;
+    --gold-light: #e2c47a;
+    --cream: #f5f0e8;
+    --cream-dark: #ede5d5;
+    --text-main: #0d1b2a;
+    --text-muted: #4a5568;
+    --text-light: #718096;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  nav {
+    background: var(--navy);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+
+  .nav-logo { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--gold); }
+  .nav-sub { font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .hero {
+    background: var(--navy);
+    padding: 5rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 120%, rgba(201,168,76,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold-light);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 100px;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 400;
+    color: #fff;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: rgba(255,255,255,0.6); font-size: 16px; max-width: 520px; margin: 0 auto; line-height: 1.7; }
+
+  .main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+
+  .form-card {
+    background: #fff;
+    border-radius: var(--radius);
+    border: 1px solid var(--cream-dark);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 12px rgba(13,27,42,0.06);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--cream-dark); }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.03em; }
+
+  input[type="text"], input[type="password"], select {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text-main);
+    background: var(--cream);
+    border: 1.5px solid var(--cream-dark);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+    background: #fff;
+  }
+
+  .toggle-group { display: flex; gap: 8px; }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1.5px solid var(--cream-dark);
+    border-radius: var(--radius-sm);
+    background: var(--cream);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    text-align: center;
+  }
+
+  .toggle-btn:hover { border-color: var(--gold-light); }
+  .toggle-btn.active { background: var(--navy); border-color: var(--navy); color: var(--gold-light); }
+
+  .api-notice {
+    background: #fff8ed;
+    border: 1px solid #f0d890;
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #7a5c00;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+
+  .api-notice strong { font-weight: 600; }
+  .api-notice a { color: #b07d00; }
+
+  .analyze-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--navy);
+    color: var(--gold-light);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.03em;
+  }
+
+  .analyze-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .analyze-btn:active { transform: translateY(0); }
+  .analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(226,196,122,0.3);
+    border-top-color: var(--gold-light);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: #fff0f0;
+    border: 1px solid #f5c6c6;
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #8b0000;
+    margin-top: 1rem;
+    display: none;
+    line-height: 1.6;
+  }
+
+  #results { display: none; margin-top: 2.5rem; }
+
+  .results-header { text-align: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--cream-dark); }
+  .results-header h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 400; margin-bottom: 4px; }
+  .results-header p { font-size: 13px; color: var(--text-light); }
+
+  .risk-hero {
+    background: var(--navy);
+    border-radius: var(--radius);
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 1.5rem;
+    color: #fff;
+  }
+
+  .dial-wrap { flex-shrink: 0; position: relative; width: 110px; height: 110px; }
+  .dial-wrap svg { width: 110px; height: 110px; }
+  .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dial-num { font-family: 'Playfair Display', serif; font-size: 32px; line-height: 1; color: #fff; }
+  .dial-of { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+  .risk-hero-info h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 8px; color: var(--gold-light); }
+  .risk-hero-info p { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.7; }
+
+  .score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+
+  .score-card {
+    background: #fff;
+    border: 1px solid var(--cream-dark);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px;
+    text-align: center;
+    box-shadow: 0 1px 6px rgba(13,27,42,0.05);
+  }
+
+  .score-card-label { font-size: 10px; color: var(--text-light); margin-bottom: 8px; line-height: 1.3; }
+  .score-card-val { font-family: 'Playfair Display', serif; font-size: 22px; margin-bottom: 6px; }
+  .score-bar { height: 4px; background: var(--cream-dark); border-radius: 2px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 2px; }
+
+  .result-section {
+    background: #fff;
+    border: 1px solid var(--cream-dark);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 6px rgba(13,27,42,0.04);
+  }
+
+  .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; padding-bottom: 10px; border-bottom: 1px solid var(--cream-dark); }
+  .section-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .section-head h3 { font-size: 14px; font-weight: 600; }
+  .result-prose { font-size: 14px; line-height: 1.8; color: var(--text-muted); white-space: pre-line; }
+
+  .lender-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lender-card { border: 1px solid var(--cream-dark); border-radius: var(--radius-sm); padding: 14px; background: var(--cream); }
+  .lender-card.best { border-color: var(--gold); background: #fffbf0; }
+  .lender-badge { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a5c00; background: #f0d870; padding: 3px 9px; border-radius: 100px; margin-bottom: 8px; }
+  .lender-name { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .lender-desc { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+
+  .gameplan-item { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
+  .gp-num { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--navy); color: var(--gold-light); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; margin-top: 1px; }
+  .gp-text { font-size: 13px; line-height: 1.7; color: var(--text-muted); }
+  .gp-text strong { color: var(--text-main); font-weight: 600; }
+
+  .pdf-btn {
+    width: 100%;
+    padding: 14px;
+    border: 1.5px solid var(--navy);
+    border-radius: var(--radius);
+    background: transparent;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.18s;
+    margin-top: 0.5rem;
+  }
+
+  .pdf-btn:hover { background: var(--navy); color: var(--gold-light); }
+
+  footer { background: var(--navy); text-align: center; padding: 1.5rem; font-size: 12px; color: rgba(255,255,255,0.3); margin-top: 2rem; }
+
+  @media (max-width: 600px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .score-grid { grid-template-columns: repeat(3, 1fr); }
+    .lender-grid { grid-column: 1fr; }
+    .risk-hero { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">LoanRisk <span style="color:rgba(255,255,255,0.35);font-weight:300">· Analyzer</span></div>
+  <div class="nav-sub">Powered by GPT-4o</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">AI-Powered Financial Analysis</div>
+  <h1>Business Loan<br><span>Risk Analyzer</span></h1>
+  <p>Understand why your business might be flagged as high-risk by banks — and get a personalized game plan to improve your approval odds.</p>
+</div>
+
+<div class="main">
+
+  <div class="api-notice">
+    <strong>🔑 OpenAI API Key Required:</strong> Paste your OpenAI API key below to get started.
+    Get one at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a> — your key stays only in your browser and is never stored or sent anywhere else.
+  </div>
+
+  <div class="form-card">
+    <div class="card-title">API Configuration</div>
+    <div class="field">
+      <label>OpenAI API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" />
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="card-title">Business Details</div>
+    <div class="field-grid">
+      <div class="field full">
+        <label>Business type or idea *</label>
+        <input type="text" id="bizType" placeholder="e.g. coffee shop, auto repair, online clothing store" />
+      </div>
+      <div class="field full">
+        <label>Business stage</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" data-stage="startup" onclick="setStage(this)">🚀 Startup / New</button>
+          <button class="toggle-btn" data-stage="existing" onclick="setStage(this)">🏢 Existing Business</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>City</label>
+        <input type="text" id="city" placeholder="e.g. Miami" />
+      </div>
+      <div class="field">
+        <label>State</label>
+        <select id="state">
+          <option value="">Select state</option>
+          <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option>
+          <option>California</option><option>Colorado</option><option>Connecticut</option><option>Delaware</option>
+          <option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+          <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option>
+          <option>Kentucky</option><option>Louisiana</option><option>Maine</option><option>Maryland</option>
+          <option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option>
+          <option>Missouri</option><option>Montana</option><option>Nebraska</option><option>Nevada</option>
+          <option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option>
+          <option>North Carolina</option><option>North Dakota</option><option>Ohio</option><option>Oklahoma</option>
+          <option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+          <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option>
+          <option>Vermont</option><option>Virginia</option><option>Washington</option><option>West Virginia</option>
+          <option>Wisconsin</option><option>Wyoming</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="card-title">Financial Profile</div>
+    <div class="field-grid">
+      <div class="field">
+        <label>Loan / startup amount needed</label>
+        <select id="loanAmount">
+          <option value="">Select range</option>
+          <option>Under $25,000</option>
+          <option>$25,000 – $50,000</option>
+          <option>$50,000 – $100,000</option>
+          <option>$100,000 – $250,000</option>
+          <option>$250,000 – $500,000</option>
+          <option>Over $500,000</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Personal credit score range</label>
+        <select id="creditScore">
+          <option value="">Select range</option>
+          <option>Below 580 (Poor)</option>
+          <option>580 – 669 (Fair)</option>
+          <option>670 – 739 (Good)</option>
+          <option>740 – 799 (Very Good)</option>
+          <option>800+ (Exceptional)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Years in business</label>
+        <select id="yearsInBiz">
+          <option value="">Select</option>
+          <option>Pre-launch / 0 years</option>
+          <option>Less than 1 year</option>
+          <option>1 – 2 years</option>
+          <option>2 – 5 years</option>
+          <option>5+ years</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Available collateral</label>
+        <select id="collateral">
+          <option value="">Select</option>
+          <option>No collateral</option>
+          <option>Some (equipment, inventory)</option>
+          <option>Real estate / property</option>
+          <option>Strong collateral portfolio</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">
+    <div class="spinner" id="spinner"></div>
+    <span id="btnIcon">📊</span>
+    <span id="btnText">Analyze Loan Risk</span>
+  </button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="results">
+    <div class="results-header">
+      <h2 id="resultsTitle">Risk Analysis Report</h2>
+      <p id="resultsSubtitle"></p>
+    </div>
+
+    <div class="risk-hero">
+      <div class="dial-wrap">
+        <svg viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="55" cy="55" r="46" stroke="rgba(255,255,255,0.1)" stroke-width="7" fill="none"/>
+          <circle id="dialRing" cx="55" cy="55" r="46" stroke="#c9a84c" stroke-width="7" fill="none"
+            stroke-dasharray="289" stroke-dashoffset="289" stroke-linecap="round"
+            transform="rotate(-90 55 55)" style="transition: stroke-dashoffset 1.3s ease, stroke 0.4s;"/>
+        </svg>
+        <div class="dial-center">
+          <div class="dial-num" id="dialNum">—</div>
+          <div class="dial-of">/ 100</div>
+        </div>
+      </div>
+      <div class="risk-hero-info">
+        <h3 id="riskLabel">Calculating...</h3>
+        <p id="riskSummary"></p>
+      </div>
+    </div>
+
+    <div class="score-grid" id="scoreGrid"></div>
+
+    <div class="result-section">
+      <div class="section-head"><div class="section-icon">⚠️</div><h3>Risk Factors</h3></div>
+      <div class="result-prose" id="riskFactors"></div>
+    </div>
+
+    <div class="result-section">
+      <div class="section-head"><div class="section-icon">📈</div><h3>Industry Comparison</h3></div>
+      <div class="result-prose" id="industryComp"></div>
+    </div>
+
+    <div class="result-section">
+      <div class="section-head"><div class="section-icon">🏦</div><h3>Recommended Lender Types</h3></div>
+      <div class="lender-grid" id="lenderGrid"></div>
+    </div>
+
+    <div class="result-section">
+      <div class="section-head"><div class="section-icon">🚀</div><h3>Game Plan — Improve Your Approval Odds</h3></div>
+      <div id="gameplanList"></div>
+    </div>
+
+    <button class="pdf-btn" onclick="exportPDF()">⬇️ Download Full Report as PDF</button>
+  </div>
+
+</div>
+
+<footer>
+  LoanRisk Analyzer · Powered by GPT-4o · Not financial advice — consult a licensed advisor before making financial decisions.
+</footer>
+
+<script>
+  let currentStage = 'startup';
+  let reportData = null;
+
+  function setStage(btn) {
+    document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStage = btn.dataset.stage;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.innerHTML = msg;
+    box.style.display = 'block';
+  }
+
+  function clearError() { document.getElementById('errorBox').style.display = 'none'; }
+
+  function setLoading(on) {
+    document.getElementById('analyzeBtn').disabled = on;
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btnIcon').style.display = on ? 'none' : 'inline';
+    document.getElementById('btnText').textContent = on ? 'Analyzing your business...' : 'Analyze Loan Risk';
+  }
+
+  async function runAnalysis() {
+    clearError();
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const bizType = document.getElementById('bizType').value.trim();
+
+    if (!apiKey) { showError('⚠️ Please enter your OpenAI API key to continue.'); return; }
+    if (!bizType) { showError('⚠️ Please enter a business type or idea.'); return; }
+
+    const state = document.getElementById('state').value;
+    const city = document.getElementById('city').value.trim();
+    const loanAmount = document.getElementById('loanAmount').value;
+    const creditScore = document.getElementById('creditScore').value;
+    const yearsInBiz = document.getElementById('yearsInBiz').value;
+    const collateral = document.getElementById('collateral').value;
+
+    setLoading(true);
+    document.getElementById('results').style.display = 'none';
+
+    const prompt = `You are a business loan risk analyst with deep expertise in SBA lending, IRS industry classifications, tax data, and bank underwriting standards.
+
+Analyze the loan risk for this business and return ONLY a valid JSON object (no markdown, no backticks, no extra text whatsoever):
+
+Business: ${bizType}
+Stage: ${currentStage}
+Location: ${city ? city + ', ' : ''}${state || 'USA'}
+Loan/Startup Amount: ${loanAmount || 'Not specified'}
+Personal Credit Score: ${creditScore || 'Not specified'}
+Years in Business: ${yearsInBiz || 'Not specified'}
+Collateral: ${collateral || 'Not specified'}
+
+Return this exact JSON:
+{
+  "overallScore": <integer 1-100 where 100 = highest risk>,
+  "riskLabel": "<High Risk | Moderate-High Risk | Moderate Risk | Low-Moderate Risk | Low Risk>",
+  "riskSummary": "<2 sentence summary of the overall loan risk posture>",
+  "categoryScores": {
+    "creditRisk": <1-100>,
+    "marketRisk": <1-100>,
+    "cashFlowRisk": <1-100>,
+    "industryRisk": <1-100>,
+    "collateralRisk": <1-100>
+  },
+  "riskFactors": "<3-5 bullet points using • character explaining why banks may flag this business, referencing NAICS codes, SBA failure rates, tax considerations>",
+  "industryComparison": "<2-3 sentences comparing this business to sector peers with real benchmarks, profit margins, failure rates>",
+  "lenders": [
+    {"name": "<lender type>", "desc": "<why it fits this business>", "recommended": true},
+    {"name": "<lender type>", "desc": "<why it fits>", "recommended": false},
+    {"name": "<lender type>", "desc": "<why it fits>", "recommended": false},
+    {"name": "<lender type>", "desc": "<why it fits>", "recommended": false}
+  ],
+  "gameplan": [
+    {"title": "<action title>", "detail": "<1-2 sentence actionable advice>"},
+    {"title": "<action title>", "detail": "<1-2 sentence actionable advice>"},
+    {"title": "<action title>", "detail": "<1-2 sentence actionable advice>"},
+    {"title": "<action title>", "detail": "<1-2 sentence actionable advice>"},
+    {"title": "<action title>", "detail": "<1-2 sentence actionable advice>"}
+  ]
+}`;
+
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          max_tokens: 2000,
+          temperature: 0.4,
+          messages: [
+            { role: 'system', content: 'You are a business loan risk analyst. Respond with valid JSON only — no markdown, no backticks, no explanation, just the raw JSON object.' },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${res.status} — check your API key and billing at platform.openai.com`);
+      }
+
+      const data = await res.json();
+      const text = data.choices[0].message.content;
+      const clean = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+
+      reportData = { ...parsed, bizType, city, state, currentStage, loanAmount, creditScore, yearsInBiz, collateral };
+      renderResults(parsed, bizType, city, state);
+
+    } catch (e) {
+      if (e.message.includes('Failed to fetch')) {
+        showError('❌ <strong>Network error.</strong> This may be a CORS issue when opening the file directly. Try using a local server or the hosted version.');
+      } else {
+        showError(`❌ <strong>Error:</strong> ${e.message}`);
+      }
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function scoreColor(v) {
+    if (v >= 70) return '#c0392b';
+    if (v >= 50) return '#d4890a';
+    if (v >= 35) return '#2980b9';
+    return '#1a7a4a';
+  }
+
+  function renderResults(d, bizType, city, state) {
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('resultsTitle').textContent = `Risk Report: ${bizType}`;
+    document.getElementById('resultsSubtitle').textContent = `${city ? city + ', ' : ''}${state || 'USA'} · Generated ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+
+    const score = Math.min(100, Math.max(1, d.overallScore));
+    document.getElementById('dialNum').textContent = score;
+    const ring = document.getElementById('dialRing');
+    ring.style.strokeDashoffset = 289 - (score / 100) * 289;
+    ring.style.stroke = scoreColor(score);
+
+    document.getElementById('riskLabel').textContent = d.riskLabel || 'Risk Assessment';
+    document.getElementById('riskSummary').textContent = d.riskSummary || '';
+
+    const catNames = { creditRisk: 'Credit Risk', marketRisk: 'Market Risk', cashFlowRisk: 'Cash Flow', industryRisk: 'Industry Risk', collateralRisk: 'Collateral' };
+    const grid = document.getElementById('scoreGrid');
+    grid.innerHTML = '';
+    Object.entries(d.categoryScores || {}).forEach(([key, val]) => {
+      const v = Math.min(100, Math.max(1, val));
+      const col = scoreColor(v);
+      grid.innerHTML += `<div class="score-card">
+        <div class="score-card-label">${catNames[key] || key}</div>
+        <div class="score-card-val" style="color:${col}">${v}</div>
+        <div class="score-bar"><div class="score-bar-fill" style="width:${v}%;background:${col}"></div></div>
+      </div>`;
+    });
+
+    document.getElementById('riskFactors').textContent = d.riskFactors || '';
+    document.getElementById('industryComp').textContent = d.industryComparison || '';
+
+    const lGrid = document.getElementById('lenderGrid');
+    lGrid.innerHTML = '';
+    (d.lenders || []).forEach(l => {
+      lGrid.innerHTML += `<div class="lender-card ${l.recommended ? 'best' : ''}">
+        ${l.recommended ? '<div class="lender-badge">Best Fit</div>' : ''}
+        <div class="lender-name">${l.name}</div>
+        <div class="lender-desc">${l.desc}</div>
+      </div>`;
+    });
+
+    const gList = document.getElementById('gameplanList');
+    gList.innerHTML = '';
+    (d.gameplan || []).forEach((item, i) => {
+      gList.innerHTML += `<div class="gameplan-item">
+        <div class="gp-num">${i + 1}</div>
+        <div class="gp-text"><strong>${item.title}.</strong> ${item.detail}</div>
+      </div>`;
+    });
+
+    setTimeout(() => document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  function exportPDF() {
+    if (!reportData) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    const L = 50, R = 560, W = 460;
+    let y = 50;
+
+    doc.setFillColor(13, 27, 42);
+    doc.rect(0, 0, 612, 100, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(201, 168, 76);
+    doc.text('Business Loan Risk Report', L, y + 28);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(180, 180, 180);
+    doc.text(`${reportData.bizType} · ${reportData.city ? reportData.city + ', ' : ''}${reportData.state || 'USA'} · ${new Date().toLocaleDateString()}`, L, y + 50);
+    y = 130;
+
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(13, 27, 42);
+    doc.text(`Overall Risk Score: ${reportData.overallScore}/100 — ${reportData.riskLabel}`, L, y); y += 22;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(80, 80, 80);
+    const sumLines = doc.splitTextToSize(reportData.riskSummary || '', W);
+    doc.text(sumLines, L, y); y += sumLines.length * 14 + 20;
+
+    doc.setDrawColor(220, 210, 195); doc.line(L, y, R, y); y += 20;
+
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(13, 27, 42);
+    doc.text('Category Scores', L, y); y += 16;
+    const cnames = { creditRisk: 'Credit Risk', marketRisk: 'Market Risk', cashFlowRisk: 'Cash Flow Risk', industryRisk: 'Industry Risk', collateralRisk: 'Collateral Risk' };
+    Object.entries(reportData.categoryScores || {}).forEach(([k, v]) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(80, 80, 80);
+      doc.text(`${cnames[k] || k}: ${v}/100`, L + 10, y); y += 14;
+    });
+    y += 14;
+
+    [['Risk Factors', reportData.riskFactors], ['Industry Comparison', reportData.industryComparison]].forEach(([title, text]) => {
+      if (!text) return;
+      if (y > 680) { doc.addPage(); y = 50; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(13, 27, 42);
+      doc.text(title, L, y); y += 16;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(80, 80, 80);
+      const lines = doc.splitTextToSize(text, W);
+      doc.text(lines, L, y); y += lines.length * 13 + 18;
+    });
+
+    if (y > 600) { doc.addPage(); y = 50; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(13, 27, 42);
+    doc.text('Recommended Lenders', L, y); y += 16;
+    (reportData.lenders || []).forEach(l => {
+      if (y > 680) { doc.addPage(); y = 50; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(13, 27, 42);
+      doc.text(`${l.recommended ? '★ ' : ''}${l.name}`, L, y); y += 13;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(80, 80, 80);
+      const dl = doc.splitTextToSize(l.desc, W - 10);
+      doc.text(dl, L + 10, y); y += dl.length * 12 + 8;
+    });
+    y += 8;
+
+    if (y > 600) { doc.addPage(); y = 50; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(13, 27, 42);
+    doc.text('Game Plan: Improve Approval Odds', L, y); y += 16;
+    (reportData.gameplan || []).forEach((item, i) => {
+      if (y > 680) { doc.addPage(); y = 50; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(13, 27, 42);
+      doc.text(`${i + 1}. ${item.title}`, L, y); y += 13;
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(80, 80, 80);
+      const dl = doc.splitTextToSize(item.detail, W - 10);
+      doc.text(dl, L + 10, y); y += dl.length * 12 + 8;
+    });
+
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(160);
+      doc.text('LoanRisk Analyzer · Not financial advice · Consult a licensed advisor before making financial decisions.', L, 760);
+    }
+
+    doc.save(`loan-risk-${reportData.bizType.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+  }
+</script>
+</body>
+</html>
